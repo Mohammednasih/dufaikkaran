@@ -2,8 +2,81 @@ document.addEventListener('DOMContentLoaded', () => {
     const video = document.getElementById('curtainVideo');
     const playOverlay = document.getElementById('playOverlay');
     const textOverlay = document.getElementById('textOverlay');
+    const bgMusic = document.getElementById('bgMusic');
+    const musicToggle = document.getElementById('musicToggle');
+    const musicIconOn = document.getElementById('musicIconOn');
+    const musicIconOff = document.getElementById('musicIconOff');
+
+    let hasInvitationStarted = false;
+    let isMusicMuted = false;
+
+    function updateMusicButton() {
+        if (!musicToggle || !musicIconOn || !musicIconOff) return;
+        musicIconOn.style.display = isMusicMuted ? 'none' : 'block';
+        musicIconOff.style.display = isMusicMuted ? 'block' : 'none';
+        musicToggle.setAttribute('aria-label', isMusicMuted ? 'Unmute music' : 'Mute music');
+        musicToggle.setAttribute('aria-pressed', String(isMusicMuted));
+    }
+
+    function playMusic() {
+        if (!bgMusic || isMusicMuted) return;
+        bgMusic.muted = false;
+        const playPromise = bgMusic.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch((error) => {
+                console.warn('Audio playback failed:', error);
+            });
+        }
+    }
+
+    function pauseMusic() {
+        if (bgMusic && !bgMusic.paused) {
+            bgMusic.pause();
+        }
+    }
+
+    if (musicToggle) {
+        updateMusicButton();
+        musicToggle.addEventListener('click', () => {
+            isMusicMuted = !isMusicMuted;
+            if (bgMusic) {
+                bgMusic.muted = isMusicMuted;
+            }
+            if (isMusicMuted) {
+                pauseMusic();
+            } else if (hasInvitationStarted) {
+                playMusic();
+            }
+            updateMusicButton();
+        });
+    }
+
+    function handleLeaveSite() {
+        pauseMusic();
+    }
+
+    function handleReturnToSite() {
+        if (!document.hidden && hasInvitationStarted && !isMusicMuted) {
+            playMusic();
+        }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            handleLeaveSite();
+        } else {
+            handleReturnToSite();
+        }
+    });
+    window.addEventListener('pagehide', handleLeaveSite);
+    window.addEventListener('pageshow', handleReturnToSite);
+    window.addEventListener('blur', handleLeaveSite);
+    window.addEventListener('focus', handleReturnToSite);
 
     playOverlay.addEventListener('click', async () => {
+        hasInvitationStarted = true;
+        playMusic();
+
         const poster = document.getElementById('videoPoster');
         if (poster) {
             poster.style.opacity = '0';

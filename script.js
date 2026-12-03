@@ -70,10 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.addEventListener('pagehide', handleLeaveSite);
     window.addEventListener('pageshow', handleReturnToSite);
-    window.addEventListener('blur', handleLeaveSite);
-    window.addEventListener('focus', handleReturnToSite);
 
-    playOverlay.addEventListener('click', async () => {
+    function startInvitation(e) {
+        if (hasInvitationStarted) return;
+        if (e && e.type === 'touchend') {
+            e.preventDefault();
+        }
         hasInvitationStarted = true;
         playMusic();
 
@@ -93,12 +95,19 @@ document.addEventListener('DOMContentLoaded', () => {
             playOverlay.style.display = 'none';
         }, 500);
 
-        try {
-            await video.play();
-        } catch (error) {
-            console.error(error);
+        if (video) {
+            video.muted = true;
+            const videoPromise = video.play();
+            if (videoPromise && typeof videoPromise.catch === 'function') {
+                videoPromise.catch((error) => {
+                    console.error(error);
+                });
+            }
         }
-    });
+    }
+
+    playOverlay.addEventListener('touchend', startInvitation, { passive: false });
+    playOverlay.addEventListener('click', startInvitation);
 
     video.addEventListener('timeupdate', () => {
         if (video.currentTime > 0.5) {
